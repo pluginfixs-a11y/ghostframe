@@ -32,6 +32,7 @@ import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -263,7 +264,7 @@ public final class SelfTest {
 		boolean groundOk = near(groundFront, pos, 0.5, 0.635417, 0.546667)
 				&& near(groundBack, pos, 0.5, 0.635417, 0.453333);
 
-		Component[] lines = {Component.literal("Привет"), Component.literal("Мир"), Component.empty(), Component.empty()};
+		List<Component> lines = List.of(Component.literal("Привет"), Component.literal("Мир"), Component.empty(), Component.empty());
 		String text = SignGhost.displayText(new SignText(lines, lines, DyeColor.LIME, false)).getString();
 		boolean textOk = text.equals("Привет\nМир\n\n");
 
@@ -292,8 +293,8 @@ public final class SelfTest {
 			check("sign-hide", false, "нет block entity таблички");
 			return;
 		}
-		sign.setText(signText("Привет", "Мир"), true);
-		sign.setText(signText("Сзади", ""), false);
+		sign.setText(signText("Привет", "Мир"), SignTextSlot.FRONT);
+		sign.setText(signText("Сзади", ""), SignTextSlot.BACK);
 		sign.setWaxed(true);
 
 		// обычный ПКМ по табличке открывает редактор — прятать должен только Shift+ПКМ
@@ -369,11 +370,11 @@ public final class SelfTest {
 		boolean restored = false;
 		boolean breakAllowed = SignGhost.onBlockBreak(level, player, pos, level.getBlockState(pos));
 		if (level.getBlockEntity(pos) instanceof SignBlockEntity back) {
-			restored = back.getFrontText().getMessage(0, false).getString().equals("Привет")
-					&& back.getFrontText().getMessage(1, false).getString().equals("Мир")
-					&& back.getBackText().getMessage(0, false).getString().equals("Сзади")
-					&& back.getFrontText().getColor() == DyeColor.LIME
-					&& back.getFrontText().hasGlowingText()
+			restored = back.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString().equals("Привет")
+					&& back.getText(SignTextSlot.FRONT).getMessages(false).get(1).getString().equals("Мир")
+					&& back.getText(SignTextSlot.BACK).getMessages(false).get(0).getString().equals("Сзади")
+					&& back.getText(SignTextSlot.FRONT).getColor() == DyeColor.LIME
+					&& back.getText(SignTextSlot.FRONT).hasGlowingText()
 					&& back.isWaxed();
 		}
 		check("sign-restore", !breakAllowed && level.getBlockState(pos).is(Blocks.OAK_WALL_SIGN) && restored
@@ -388,7 +389,7 @@ public final class SelfTest {
 		BlockPos pos = cell(7);
 		BlockState signState = Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
 		if (placeSign(level, pos, signState) instanceof SignBlockEntity sign) {
-			sign.setText(signText("Маркер", ""), true);
+			sign.setText(signText("Маркер", ""), SignTextSlot.FRONT);
 		}
 
 		FakePlayer player = player(level, Vec3.atCenterOf(pos), new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
@@ -454,8 +455,8 @@ public final class SelfTest {
 			check("standing-sign", false, "нет block entity стоячей таблички");
 			return;
 		}
-		sign.setText(signText("Стоя", "чая", false), true);
-		sign.setText(signText("Сзади", "", false), false);
+		sign.setText(signText("Стоя", "чая", false), SignTextSlot.FRONT);
+		sign.setText(signText("Сзади", "", false), SignTextSlot.BACK);
 
 		FakePlayer player = player(level, Vec3.atCenterOf(pos).add(0, 0, 0.6),
 				new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
@@ -488,8 +489,8 @@ public final class SelfTest {
 
 		boolean breakAllowed = SignGhost.onBlockBreak(level, player, pos, level.getBlockState(pos));
 		boolean restored = level.getBlockEntity(pos) instanceof SignBlockEntity back
-				&& back.getFrontText().getMessage(0, false).getString().equals("Стоя")
-				&& back.getBackText().getMessage(0, false).getString().equals("Сзади");
+				&& back.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString().equals("Стоя")
+				&& back.getText(SignTextSlot.BACK).getMessages(false).get(0).getString().equals("Сзади");
 
 		check("standing-sign", hidden == InteractionResult.SUCCESS_SERVER && placed && noBrightness && !breakAllowed
 						&& restored && signDisplays(level, pos).isEmpty(),
@@ -524,8 +525,8 @@ public final class SelfTest {
 		BlockPos pos = cell(12);
 		BlockState signState = Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
 		if (placeSign(level, pos, signState) instanceof SignBlockEntity sign) {
-			sign.setText(signText("", ""), true);
-			sign.setText(signText("Сзади", ""), false);
+			sign.setText(signText("", ""), SignTextSlot.FRONT);
+			sign.setText(signText("Сзади", ""), SignTextSlot.BACK);
 		}
 
 		FakePlayer player = player(level, Vec3.atCenterOf(pos), new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
@@ -549,7 +550,7 @@ public final class SelfTest {
 		BlockPos pos = cell(11);
 		BlockState signState = Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
 		if (placeSign(level, pos, signState) instanceof SignBlockEntity sign) {
-			sign.setText(signText("Сундук", ""), true);
+			sign.setText(signText("Сундук", ""), SignTextSlot.FRONT);
 		}
 		FakePlayer player = player(level, Vec3.atCenterOf(pos), new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
 		SignGhost.onUseBlock(player, level, InteractionHand.MAIN_HAND, blockHit(pos));
@@ -593,8 +594,8 @@ public final class SelfTest {
 			check("standing-back-only", false, "нет block entity стоячей таблички");
 			return;
 		}
-		sign.setText(signText("", ""), true);
-		sign.setText(signText("Сзади", ""), false);
+		sign.setText(signText("", ""), SignTextSlot.FRONT);
+		sign.setText(signText("Сзади", ""), SignTextSlot.BACK);
 
 		FakePlayer player = player(level, Vec3.atCenterOf(pos).add(0, 0, 0.6),
 				new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
@@ -602,8 +603,8 @@ public final class SelfTest {
 		List<Display.TextDisplay> displays = signDisplays(level, pos);
 		boolean breakAllowed = SignGhost.onBlockBreak(level, player, pos, level.getBlockState(pos));
 		boolean restored = level.getBlockEntity(pos) instanceof SignBlockEntity back
-				&& back.getBackText().getMessage(0, false).getString().equals("Сзади")
-				&& back.getFrontText().getMessage(0, false).getString().isEmpty();
+				&& back.getText(SignTextSlot.BACK).getMessages(false).get(0).getString().equals("Сзади")
+				&& back.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString().isEmpty();
 		check("standing-back-only", hidden == InteractionResult.SUCCESS_SERVER && displays.size() == 1
 						&& !breakAllowed && restored && signDisplays(level, pos).isEmpty(),
 				"result=%s дисплеев=%d ломать=%s возврат=%s (ожидание SUCCESS_SERVER, 1, false, true)"
@@ -618,7 +619,7 @@ public final class SelfTest {
 		BlockPos pos = cell(14);
 		BlockState signState = Blocks.OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, Direction.EAST);
 		if (placeSign(level, pos, signState) instanceof SignBlockEntity sign) {
-			sign.setText(signText("Старый", "призрак"), true);
+			sign.setText(signText("Старый", "призрак"), SignTextSlot.FRONT);
 		}
 		FakePlayer player = player(level, Vec3.atCenterOf(pos), new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
 		SignGhost.onUseBlock(player, level, InteractionHand.MAIN_HAND, blockHit(pos));
@@ -647,8 +648,8 @@ public final class SelfTest {
 		int before = signDisplays(level, pos).size();
 		boolean breakAllowed = SignGhost.onBlockBreak(level, player, pos, level.getBlockState(pos));
 		boolean restored = level.getBlockEntity(pos) instanceof SignBlockEntity back
-				&& back.getFrontText().getMessage(0, false).getString().equals("Старый")
-				&& back.getFrontText().getMessage(1, false).getString().equals("призрак");
+				&& back.getText(SignTextSlot.FRONT).getMessages(false).get(0).getString().equals("Старый")
+				&& back.getText(SignTextSlot.FRONT).getMessages(false).get(1).getString().equals("призрак");
 		check("old-ghost-restore", cloned && before == 2 && !breakAllowed && restored
 						&& signDisplays(level, pos).isEmpty(),
 				"клонирован=%s до удара дисплеев=%d ломать=%s возврат=%s дисплеев=%d "
@@ -664,7 +665,7 @@ public final class SelfTest {
 			check("orphan-cleanup", false, "нет block entity таблички");
 			return;
 		}
-		sign.setText(signText("Осиротевший", ""), true);
+		sign.setText(signText("Осиротевший", ""), SignTextSlot.FRONT);
 		FakePlayer player = player(level, Vec3.atCenterOf(pos).add(0.6, 0, 0),
 				new ItemStack(Items.PHANTOM_MEMBRANE, 2), true, false);
 		InteractionResult hidden = SignGhost.onUseBlock(player, level, InteractionHand.MAIN_HAND, blockHit(pos));
@@ -689,9 +690,9 @@ public final class SelfTest {
 	}
 
 	private static SignText signText(String first, String second, boolean glowing) {
-		Component[] lines = {
+		List<Component> lines = List.of(
 				Component.literal(first), Component.literal(second), Component.empty(), Component.empty()
-		};
+		);
 		return new SignText(lines, lines, DyeColor.LIME, glowing);
 	}
 

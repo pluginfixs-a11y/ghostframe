@@ -37,6 +37,7 @@ import net.minecraft.world.item.FireChargeItem;
 import net.minecraft.world.item.FlintAndSteelItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PlainSignBlock;
@@ -44,6 +45,7 @@ import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.RotationSegment;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -156,7 +158,7 @@ public final class SignGhost {
 			}
 			RestoreResult restored = restore((ServerLevel) level, pos);
 			if (restored == RestoreResult.DONE) {
-				player.swing(hand, true);
+				player.swing(hand, SwingAnimation.DEFAULT, true);
 				return InteractionResult.SUCCESS_SERVER;
 			}
 			if (restored == RestoreResult.BAD_DATA) {
@@ -219,8 +221,8 @@ public final class SignGhost {
 
 	private static boolean hide(ServerLevel level, BlockPos pos, BlockState state, SignBlockEntity sign, Player player,
 			InteractionHand hand) {
-		SignText front = sign.getFrontText();
-		SignText back = sign.getBackText();
+		SignText front = sign.getText(SignTextSlot.FRONT);
+		SignText back = sign.getText(SignTextSlot.BACK);
 		// пустая табличка дала бы невидимую клетку без единой подсказки и без текста — прятать нечего
 		if (isEmpty(front) && isEmpty(back)) {
 			return false;
@@ -267,7 +269,7 @@ public final class SignGhost {
 
 		level.playSound(null, pos, SoundEvents.PHANTOM_FLAP, SoundSource.BLOCKS, 0.8F, 0.9F);
 		player.getItemInHand(hand).consume(1, player);
-		player.swing(hand, true);
+		player.swing(hand, SwingAnimation.DEFAULT, true);
 		return true;
 	}
 
@@ -476,16 +478,16 @@ public final class SignGhost {
 	 * ({@code AbstractSignRenderer.getDarkColor}), у светящихся — полный.
 	 */
 	static Component displayText(SignText text) {
-		Component[] lines = text.getMessages(false);
+		List<Component> lines = text.getMessages(false);
 		int color = text.hasGlowingText()
 				? text.getColor().getTextColor()
 				: ARGB.scaleRGB(text.getColor().getTextColor(), 0.4F);
 		MutableComponent result = Component.empty();
-		for (int i = 0; i < lines.length; i++) {
+		for (int i = 0; i < lines.size(); i++) {
 			if (i > 0) {
 				result.append(Component.literal("\n"));
 			}
-			result.append(lines[i].copy().withStyle(style -> style.withColor(color)));
+			result.append(lines.get(i).copy().withStyle(style -> style.withColor(color)));
 		}
 		return result;
 	}

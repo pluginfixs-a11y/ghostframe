@@ -8,6 +8,7 @@ import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 
@@ -49,7 +50,7 @@ public final class FrameMembrane {
 		frame.setInvisible(hide);
 		frame.playSound(hide ? SoundEvents.PHANTOM_FLAP : SoundEvents.PHANTOM_SWOOP, 0.8F, hide ? 0.9F : 1.4F);
 		held.consume(1, player);
-		player.swing(hand, true);
+		player.swing(hand, SwingAnimation.DEFAULT, true);
 		return InteractionResult.SUCCESS_SERVER;
 	}
 }
