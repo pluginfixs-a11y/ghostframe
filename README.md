@@ -1,6 +1,6 @@
 # Ghost Frame
 
-Server-side Fabric mod for Minecraft **26.2**. Phantom membrane becomes a decoration tool:
+Server-side Fabric mod for Minecraft **26.3**. Phantom membrane becomes a decoration tool:
 
 * right-click an item frame (normal or glow) with a membrane → the frame turns invisible, the item inside
   stays where it was and can still be inserted, swapped and rotated;
